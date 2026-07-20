@@ -111,7 +111,67 @@ const loginUser = async (req, res, next) => {
     }
 }
 
+const refreshToken = async(req,res,next) => {
+    try {
+        const oldRefreshToken = req.cookies.refreshToken;
+
+        if(!oldRefreshToken) {
+            return res.status(400).json({
+                message:'Refresh Token required'
+            })
+        }
+
+        const user = await User.findOne({ refreshToken : oldRefreshToken});
+
+        if(!user){
+            return res.status(403).json({
+                message:'Invalid refresh token'
+            })
+        }
+
+        const decoded = jwt.verify(oldRefreshToken, process.env.REFRESH_TOKEN_SECRET);
+
+        const accessToken = jwt.sign(
+            {
+                id:decoded.id, 
+                role:user.role
+            }, 
+            process.env.ACCESS_TOKEN_SECRET, 
+            {
+                expiresIn:'15m'
+            }
+        )
+
+        const newRefreshToken = jwt.sign(
+            {
+                id:user._id
+            }, 
+            process.env.REFRESH_TOKEN_SECRET, 
+            {
+                expiresIn:'7d'
+            }
+        );
+
+        user.refreshToken = newRefreshToken;
+        await user.save();
+
+        res.cookie('refreshToken', newRefreshToken, {
+            httpOnly:true, 
+            sameSite:'strict', 
+            secure:false,
+            maxAge: 7 * 24 * 60 * 60 * 1000
+        })
+
+        res.status(200).json({
+            accessToken
+        })
+    } catch (error) {
+        next(error)
+    }
+}
+
 module.exports = {
     registerUser, 
     loginUser,
+    refreshToken
 }
