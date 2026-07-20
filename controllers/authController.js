@@ -29,11 +29,11 @@ const registerUser = async (req, res, next) => {
         });
 
         res.status(201).json({
-            message:'User registered successfully', 
-            user:{
-                name:user.name, 
-                email:user.email, 
-                role:user.role
+            message: 'User registered successfully',
+            user: {
+                name: user.name,
+                email: user.email,
+                role: user.role
             }
         })
     } catch (error) {
@@ -89,21 +89,21 @@ const loginUser = async (req, res, next) => {
         await user.save();
 
         res.cookie('refreshToken', refreshToken, {
-            sameSite:'strict', 
-            secure: false, 
-            httpOnly:true, 
+            sameSite: 'strict',
+            secure: false,
+            httpOnly: true,
             maxAge: 7 * 24 * 60 * 60 * 1000
         })
 
         res.status(200).json({
-            message:'User logged in successfully', 
+            message: 'User logged in successfully',
             accessToken,
-           
-            user:{
-                id:user._id,
-                name:user.name, 
-                email:user.email, 
-                role:uer.role
+
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                role: uer.role
             }
         })
     } catch (error) {
@@ -111,21 +111,21 @@ const loginUser = async (req, res, next) => {
     }
 }
 
-const refreshToken = async(req,res,next) => {
+const refreshToken = async (req, res, next) => {
     try {
         const oldRefreshToken = req.cookies.refreshToken;
 
-        if(!oldRefreshToken) {
+        if (!oldRefreshToken) {
             return res.status(400).json({
-                message:'Refresh Token required'
+                message: 'Refresh Token required'
             })
         }
 
-        const user = await User.findOne({ refreshToken : oldRefreshToken});
+        const user = await User.findOne({ refreshToken: oldRefreshToken });
 
-        if(!user){
+        if (!user) {
             return res.status(403).json({
-                message:'Invalid refresh token'
+                message: 'Invalid refresh token'
             })
         }
 
@@ -133,22 +133,22 @@ const refreshToken = async(req,res,next) => {
 
         const accessToken = jwt.sign(
             {
-                id:decoded.id, 
-                role:user.role
-            }, 
-            process.env.ACCESS_TOKEN_SECRET, 
+                id: decoded.id,
+                role: user.role
+            },
+            process.env.ACCESS_TOKEN_SECRET,
             {
-                expiresIn:'15m'
+                expiresIn: '15m'
             }
         )
 
         const newRefreshToken = jwt.sign(
             {
-                id:user._id
-            }, 
-            process.env.REFRESH_TOKEN_SECRET, 
+                id: user._id
+            },
+            process.env.REFRESH_TOKEN_SECRET,
             {
-                expiresIn:'7d'
+                expiresIn: '7d'
             }
         );
 
@@ -156,9 +156,9 @@ const refreshToken = async(req,res,next) => {
         await user.save();
 
         res.cookie('refreshToken', newRefreshToken, {
-            httpOnly:true, 
-            sameSite:'strict', 
-            secure:false,
+            httpOnly: true,
+            sameSite: 'strict',
+            secure: false,
             maxAge: 7 * 24 * 60 * 60 * 1000
         })
 
@@ -170,8 +170,33 @@ const refreshToken = async(req,res,next) => {
     }
 }
 
+
+const logoutUser = async (req, res, next) => {
+    try {
+        const refreshToken = req.cookies.refreshToken;
+
+        if(refreshToken){
+            const user = await User.findOne({refreshToken});
+
+            if(user){
+                user.refreshToken = null;
+                await user.save()
+            }
+        }
+
+        res.clearCookie('refreshToken');
+
+        res.status(200).json({
+            message:'Logged out successfully'
+        })
+    } catch (error) {
+        next(error)
+    }
+}
+
 module.exports = {
-    registerUser, 
+    registerUser,
     loginUser,
-    refreshToken
+    refreshToken, 
+    logoutUser
 }
