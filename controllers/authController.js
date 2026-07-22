@@ -175,10 +175,10 @@ const logoutUser = async (req, res, next) => {
     try {
         const refreshToken = req.cookies.refreshToken;
 
-        if(refreshToken){
-            const user = await User.findOne({refreshToken});
+        if (refreshToken) {
+            const user = await User.findOne({ refreshToken });
 
-            if(user){
+            if (user) {
                 user.refreshToken = null;
                 await user.save()
             }
@@ -187,16 +187,45 @@ const logoutUser = async (req, res, next) => {
         res.clearCookie('refreshToken');
 
         res.status(200).json({
-            message:'Logged out successfully'
+            message: 'Logged out successfully'
         })
     } catch (error) {
         next(error)
     }
 }
 
+//edit user profile 
+const editUser = async (req, res, next) => {
+    try {
+        const { name, email } = req.body;
+
+        const updatedUser = await User.findByIdAndUpdate(
+            req.user.id,
+            {
+                name, email
+            },
+            { new: true }
+        ).select('-password');
+
+        if (!updatedUser) {
+            return res.status(404).json({
+                message: 'User not found'
+            })
+        }
+
+        res.status(200).json({
+            message: 'User updated successfully',
+            user: updatedUser
+        });
+
+    } catch (error) {
+        next(error);
+    }
+}
+
 module.exports = {
     registerUser,
     loginUser,
-    refreshToken, 
+    refreshToken,
     logoutUser
 }
