@@ -170,7 +170,6 @@ const refreshToken = async (req, res, next) => {
     }
 }
 
-
 const logoutUser = async (req, res, next) => {
     try {
         const refreshToken = req.cookies.refreshToken;
@@ -191,35 +190,6 @@ const logoutUser = async (req, res, next) => {
         })
     } catch (error) {
         next(error)
-    }
-}
-
-//edit user profile 
-const editUser = async (req, res, next) => {
-    try {
-        const { name, email } = req.body;
-
-        const updatedUser = await User.findByIdAndUpdate(
-            req.user.id,
-            {
-                name, email
-            },
-            { new: true }
-        ).select('-password');
-
-        if (!updatedUser) {
-            return res.status(404).json({
-                message: 'User not found'
-            })
-        }
-
-        res.status(200).json({
-            message: 'User updated successfully',
-            user: updatedUser
-        });
-
-    } catch (error) {
-        next(error);
     }
 }
 

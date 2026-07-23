@@ -13,7 +13,8 @@ app.use(cookieParser())
 
 const errorHandler = require('./middlewares/errorHandler');
 //routes
-const userRoutes = require('./routes/UserRoutes')
+const authRoutes = require('./routes/authRoutes')
+const userRoutes = require('./routes/userRoutes')
 
 
 
@@ -25,7 +26,8 @@ const connectDB = require('./config/db');
 connectDB();
 
 //routes
-app.use('/api/user/auth', userRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/user', userRoutes);
 
 
 
