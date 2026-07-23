@@ -8,6 +8,6 @@ const {
 } = require('../controllers/userController');
 
 router.get('/profile', protect, findUser);
-router.post('/edit', protect, editUser);
+router.put('/edit', protect, editUser);
 
 module.exports = router;

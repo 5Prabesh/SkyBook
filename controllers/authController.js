@@ -46,7 +46,7 @@ const loginUser = async (req, res, next) => {
     try {
         const { email, password } = req.body;
 
-        if (!email, !password) {
+        if (!email || !password) {
             return res.status(400).json({
                 message: 'Email and password are required'
             })
@@ -57,6 +57,12 @@ const loginUser = async (req, res, next) => {
         if (!user) {
             return res.status(400).json({
                 message: 'Email is not registered'
+            })
+        }
+
+        if(user.userBlock === true){
+            return res.status(400).json({
+                message:'User is blocked'
             })
         }
 
@@ -103,7 +109,7 @@ const loginUser = async (req, res, next) => {
                 id: user._id,
                 name: user.name,
                 email: user.email,
-                role: uer.role
+                role: user.role
             }
         })
     } catch (error) {
@@ -126,6 +132,12 @@ const refreshToken = async (req, res, next) => {
         if (!user) {
             return res.status(403).json({
                 message: 'Invalid refresh token'
+            })
+        }
+
+        if(user.userBlock){
+            return res.status(403).json({
+                message:'User is blocked'
             })
         }
 

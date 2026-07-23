@@ -22,12 +22,12 @@ const findUser = async (req, res, next) => {
 
 const editUser = async (req, res, next) => {
     try {
-        const { name, email } = req.body;
+        const { name } = req.body;
 
         const updatedUser = await User.findByIdAndUpdate(
             req.user.id,
             {
-                name, email
+                name
             },
             { new: true }
         ).select('-password');

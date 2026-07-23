@@ -22,6 +22,10 @@ const UserSchema = new mongoose.Schema({
     refreshToken:{
         type:String, 
         default:null
+    }, 
+    userBlock : {
+        type:Boolean, 
+        default:false
     }
 });
 
