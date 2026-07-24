@@ -22,12 +22,26 @@ const findUser = async (req, res, next) => {
 
 const editUser = async (req, res, next) => {
     try {
-        const { name } = req.body;
+        const {
+            name,
+            phoneNumber,
+            dateofbirth,
+            Gender,
+            Nationality,
+            Address,
+            passportNumber
+        } = req.body;
 
         const updatedUser = await User.findByIdAndUpdate(
             req.user.id,
             {
-                name
+                name,
+                phoneNumber,
+                dateofbirth,
+                Gender,
+                Nationality,
+                Address,
+                passportNumber
             },
             { new: true }
         ).select('-password');
@@ -49,6 +63,6 @@ const editUser = async (req, res, next) => {
 }
 
 module.exports = {
-    findUser, 
+    findUser,
     editUser
 }
