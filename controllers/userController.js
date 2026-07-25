@@ -18,8 +18,6 @@ const findUser = async (req, res, next) => {
     }
 }
 
-
-
 const editUser = async (req, res, next) => {
     try {
         const {
