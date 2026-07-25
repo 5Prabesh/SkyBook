@@ -1,4 +1,5 @@
 const User = require('../models/UserModel');
+const Booking = require('../models/BookingModel')
 
 const findUser = async (req, res, next) => {
     try {
@@ -60,7 +61,19 @@ const editUser = async (req, res, next) => {
     }
 }
 
+//view booked tickets 
+const booking = async(req,res,next) => {
+    try {
+        const bookings = await Booking.find({
+            user:req.user.id
+        }).populate('flight')
+    } catch (error) {
+        next(error)
+    }
+}
+
 module.exports = {
     findUser,
-    editUser
+    editUser, 
+    booking
 }

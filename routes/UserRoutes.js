@@ -10,4 +10,5 @@ const {
 router.get('/profile', protect, findUser);
 router.put('/edit', protect, editUser);
 
+
 module.exports = router;

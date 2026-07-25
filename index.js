@@ -16,6 +16,7 @@ const errorHandler = require('./middlewares/errorHandler');
 const authRoutes = require('./routes/authRoutes')
 const userRoutes = require('./routes/userRoutes')
 const adminRoutes = require('./routes/adminRoutes')
+const ticketRoutes = require('./routes/ticketRoutes')
 
 
 
@@ -29,7 +30,8 @@ connectDB();
 //routes
 app.use('/api/auth', authRoutes);
 app.use('/api/user', userRoutes);
-app.use('/api/admin', adminRoutes)
+app.use('/api/admin', adminRoutes);
+app.use('/api/tickets', ticketRoutes)
 
 
 
