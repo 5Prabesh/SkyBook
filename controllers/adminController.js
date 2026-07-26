@@ -1,6 +1,6 @@
 // block user feature 
 const User = require('../models/UserModel');
-const Flight = require('../models/FlightModel')
+const Flight = require('../models/FlightModel');
 
 const blockUser = async (req, res, next) => {
     try {
@@ -81,4 +81,26 @@ const createFlight = async (req, res, next) => {
     }
 }
 
-module.exports = { blockUser, unBlockUser, createFlight };
+const cancelFlight = async (req, res, next) => {
+    try {
+        const flight = await Flight.findById(req.params.id)
+
+        if (!flight) {
+            return res.status(404).json({
+                message: 'Flight not found'
+            })
+        }
+
+        flight.status = 'Cancelled'
+        await flight.save();
+
+        res.status(200).json({
+            message:'Flight is cancelled'
+        })
+
+    } catch (error) {
+        next(error)
+    }
+}
+
+module.exports = { blockUser, unBlockUser, createFlight, cancelFlight};

@@ -40,6 +40,12 @@ const FlightSchema = new mongoose.Schema({
         type: Number
     },
 
+    status: {
+    type: String,
+    enum: ['Scheduled By Airlines', 'Cancelled by airlines', 'Completed'],
+    default: 'Scheduled'
+}
+
 }, { timestamps: true });
 
 module.exports = mongoose.model("Flight", FlightSchema)

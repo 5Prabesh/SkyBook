@@ -51,7 +51,7 @@ const BookingSchema = new mongoose.Schema({
 
     bookingStatus: {
         type: String,
-        enum: ['Booked', 'Cancelled'],
+        enum: ['Booked by User', 'Cancelled by User'],
         default: 'Booked'
     }
 }, { timestamps: true });
