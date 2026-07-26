@@ -4,11 +4,13 @@ const { protect } = require('../middlewares/authMiddleware')
 
 const {
     findUser,
-    editUser
+    editUser,
+    viewBooking
 } = require('../controllers/userController');
 
 router.get('/profile', protect, findUser);
 router.put('/edit', protect, editUser);
 
+router.get('/booking', protect, viewBooking);
 
 module.exports = router;

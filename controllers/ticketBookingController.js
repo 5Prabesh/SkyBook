@@ -57,4 +57,78 @@ const bookFlight = async (req, res, next) => {
     })
 }
 
-module.exports = { bookFlight };
+//view listed tickets 
+const viewListedTickets = async (req, res, next) => {
+    try {
+        const flights = await Flight.find();
+        res.status(200).json({
+            flights
+        })
+    } catch (error) {
+        next(error)
+    }
+}
+
+//view listed tickets by id 
+const viewListedTicketsById = async (req, res, next) => {
+    try {
+        const flight = await Flight.findById(req.params.id);
+        if (!flight) {
+            return res.status(404).json({
+                message: 'Flight not found'
+            })
+        }
+
+        res.status(200).json({
+            flight
+        })
+    } catch (error) {
+        next(error)
+    }
+}
+
+const cancelBooking = async (req, res, next) => {
+    try {
+        const booking = await Booking.findById(req.params.id);
+
+        if (!booking) {
+            return res.status(404).json({
+                message: 'Booking not found'
+            })
+        }
+
+        //checking if the booking belongs to the logged in user 
+
+        if (booking.user.toString() !== req.user.id) {
+            return res.status(403).json({
+                message: 'You are not authorized to cancel this ticket'
+            })
+        }
+
+        if (booking.bookingStatus === 'Cancelled') {
+            return res.status(400).json({
+                message: 'Booking is already cancelled'
+            })
+        }
+
+        booking.bookingStatus = 'Cancelled';
+        await booking.save();
+
+        const flight = await Flight.findById(booking.flight);
+
+        if (flight) {
+            flight.availableSeats += 1;
+            await flight.save();
+        }
+
+        res.status(200).json({
+            message: 'Booking Cancelled Successfully',
+            booking
+        })
+
+    } catch (error) {
+        next(error)
+    }
+}
+
+module.exports = { bookFlight, viewListedTickets, viewListedTicketsById, cancelBooking };
