@@ -78,6 +78,7 @@ const viewBooking = async(req,res,next) => {
     }
 }
 
+//search available flights 
 
 
 module.exports = {

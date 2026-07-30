@@ -1,6 +1,7 @@
 // block user feature 
 const User = require('../models/UserModel');
 const Flight = require('../models/FlightModel');
+const Booking = require('../models/BookingModel')
 
 const blockUser = async (req, res, next) => {
     try {
@@ -95,7 +96,7 @@ const cancelFlight = async (req, res, next) => {
         await flight.save();
 
         res.status(200).json({
-            message:'Flight is cancelled'
+            message: 'Flight is cancelled'
         })
 
     } catch (error) {
@@ -103,4 +104,40 @@ const cancelFlight = async (req, res, next) => {
     }
 }
 
-module.exports = { blockUser, unBlockUser, createFlight, cancelFlight};
+//view users booking
+const viewBookings = async (req, res, next) => {
+    try {
+        const userBooking = await Booking.find()
+            .populate('user', '_id name email Address Gender Nationality dateofbirth passportNumber phoneNumber')
+            .populate('flight');
+
+        res.status(200).json({
+            userBooking
+        })
+    } catch (error) {
+        next(error)
+    }
+}
+
+//view specific user booking 
+const viewBookingById = async (req, res, next) => {
+    try {
+        const userBooking = await Booking.findById(req.params.id)
+            .populate('user', '_id name email Address Gender Nationality dateofbirth passportNumber phoneNumber')
+            .populate('flight');
+
+        if (!userBooking) {
+            return res.status(404).json({
+                message: 'No booking for this user'
+            })
+        }
+
+        res.status(200).json({
+            userBooking
+        })
+    } catch (error) {
+        next(error);
+    }
+}
+
+module.exports = { blockUser, unBlockUser, createFlight, cancelFlight, viewBookings, viewBookingById };

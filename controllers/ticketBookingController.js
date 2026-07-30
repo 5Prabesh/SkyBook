@@ -58,7 +58,7 @@ const bookFlight = async (req, res, next) => {
 }
 
 //view listed tickets 
-const viewListedTickets = async (req, res, next) => {
+const viewListedFlights = async (req, res, next) => {
     try {
         const flights = await Flight.find();
         res.status(200).json({
@@ -70,7 +70,7 @@ const viewListedTickets = async (req, res, next) => {
 }
 
 //view listed tickets by id 
-const viewListedTicketsById = async (req, res, next) => {
+const viewListedFlightById = async (req, res, next) => {
     try {
         const flight = await Flight.findById(req.params.id);
         if (!flight) {
@@ -82,6 +82,43 @@ const viewListedTicketsById = async (req, res, next) => {
         res.status(200).json({
             flight
         })
+    } catch (error) {
+        next(error)
+    }
+}
+
+
+//search flights
+const searchFlight = async(req,res,next) => {
+    try {
+        const {
+            departure, 
+            arrival, 
+            date,
+            airline
+        } = req.query;
+
+        const filter = {};
+
+        if(departure){
+            filter.departureAirport = departure;
+        }
+
+        if(arrival){
+            filter.arrivalAirport = arrival;
+        }
+
+        if(date){
+            filter.departure = new Date(date);
+        }
+
+        const flights = await Flight.find(filter);
+
+        res.status(200).json({
+            count: flights.length, 
+            flights
+        })
+
     } catch (error) {
         next(error)
     }
@@ -131,4 +168,4 @@ const cancelBooking = async (req, res, next) => {
     }
 }
 
-module.exports = { bookFlight, viewListedTickets, viewListedTicketsById, cancelBooking };
+module.exports = { bookFlight, viewListedFlights, viewListedFlightById, cancelBooking };
