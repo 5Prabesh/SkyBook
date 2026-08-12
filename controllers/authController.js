@@ -1,6 +1,9 @@
 const User = require('../models/UserModel');
 const jwt = require('jsonwebtoken');
-const brcypt = require('bcryptjs');
+const bcrypt = require('bcryptjs');
+const { generateOTPHash } = require('../services/generateOTPHash');
+const { generateOTP } = require('../utils/generateOTP.util');
+const sendOTPMail = require('../services/mail.service');
 
 
 //register feature 
@@ -20,7 +23,28 @@ const registerUser = async (req, res, next) => {
             })
         }
 
-        const hashedPassword = await brcypt.hash(password, 10);
+        //password rules 
+        if (password.length < 10) {
+            return res.status(400).json({
+                message: 'Password must be at least 10 characters'
+            })
+        }
+
+        if (!/[@$%^]/.test(password)) {
+            return res.status(400).json({
+                message: 'Password should contain at least one special character'
+            });
+        }
+
+        if (password.length > 20) {
+            return res.status(400).json({
+                message: 'Password length cannot exceed 20'
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+
 
         const user = await User.create({
             name,
@@ -60,13 +84,13 @@ const loginUser = async (req, res, next) => {
             })
         }
 
-        if(user.userBlock === true){
+        if (user.userBlock === true) {
             return res.status(400).json({
-                message:'User is blocked'
+                message: 'User is blocked'
             })
         }
 
-        const comparePassword = await brcypt.compare(password, user.password);
+        const comparePassword = await bcrypt.compare(password, user.password);
 
         if (!comparePassword) {
             return res.status(400).json({
@@ -135,9 +159,9 @@ const refreshToken = async (req, res, next) => {
             })
         }
 
-        if(user.userBlock){
+        if (user.userBlock) {
             return res.status(403).json({
-                message:'User is blocked'
+                message: 'User is blocked'
             })
         }
 
@@ -205,9 +229,121 @@ const logoutUser = async (req, res, next) => {
     }
 }
 
+//send otp email 
+const forgetPassword = async (req, res, next) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({
+                message: 'Email is required'
+            })
+        }
+        const user = await User.findOne({ email });
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'Otp will be sent if email is registered'
+            })
+        }
+
+        //generate otp
+        const otp = generateOTP();
+
+        //hash otp 
+        const hashedOTP = generateOTPHash(otp);
+
+        user.passwordResetOTP = hashedOTP;
+        user.passwordResetOTPExpiry = Date.now() + 10 * 60 * 1000;
+
+        await user.save();
+
+        sendOTPMail(user.email, otp);
+
+        res.status(200).json({
+            message: 'OTP send successfully'
+        });
+
+
+
+
+    } catch (error) {
+        next(error)
+    }
+}
+
+//change password 
+const changePassword = async (req, res, next) => {
+    try {
+        const {
+            otp, email, newPassword
+        } = req.body;
+
+        if (!otp || !email || !newPassword) {
+            return res.status(400).json({
+                message: 'OTP, Email and newPassword is required'
+            })
+        }
+
+        const user = await User.findOne({ email });
+        if (!user) {
+            return res.status(400).json({
+                message: 'OTP will be send if the email is registered'
+            })
+        }
+
+        //verify otp exists or not 
+        if (!user.passwordResetOTP || !user.passwordResetOTPExpiry) {
+            return res.status(400).json({
+                message: 'Please request new otp'
+            })
+        }
+
+        //check expiry of otp 
+        if (user.passwordResetOTPExpiry < Date.now()) {
+            user.passwordResetOTP = null;
+            user.passwordResetOTPExpiry = null;
+            await user.save();
+
+            return res.status(400).json({
+                message: 'OTP is expired'
+            })
+        }
+
+        const hashedOTP = generateOTPHash(otp);
+
+        //check if otp is correct
+        if (hashedOTP !== user.passwordResetOTP) {
+            return res.status(400).json({
+                message: 'Invalid otp'
+            })
+        }
+
+        const updatedPassword = await bcrypt.hash(newPassword, 10);
+
+        user.password = updatedPassword;
+
+        user.passwordResetOTP = null;
+        user.passwordResetOTPExpiry = null;
+        user.refreshToken = null;
+
+        await user.save();
+        res.clearCookie('refreshToken');
+
+        res.status(200).json({
+            message: 'Password updated successfully'
+        })
+
+    } catch (error) {
+        next(error)
+    }
+}
+
 module.exports = {
     registerUser,
     loginUser,
     refreshToken,
-    logoutUser
+    logoutUser,
+    forgetPassword,
+    changePassword
 }

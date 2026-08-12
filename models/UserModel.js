@@ -27,8 +27,17 @@ const UserSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    passwordResetOTP: {
+        type: String,
+        default: null
+    },
+    passwordResetOTPExpiry: {
+        type: Date,
+        default: null
+    },
 
 
+    //user information 
     phoneNumber: {
         type: String
     },
@@ -37,7 +46,7 @@ const UserSchema = new mongoose.Schema({
     },
     Gender: {
         type: String,
-        enum: ['male','female','other']
+        enum: ['Male', 'Female', 'Other']
     },
     Nationality: {
         type: String
