@@ -16,13 +16,15 @@ const UserSchema = new mongoose.Schema({
     },
     role: {
         type: String,
-        enum: ['user', 'admin'],
-        default: 'user'
+        enum: ['User', 'Admin'],
+        default: 'User'
     },
-    refreshToken: {
-        type: String,
-        default: null
+
+    token: {
+        type:String, 
+        default:null
     },
+    
     userBlock: {
         type: Boolean,
         default: false

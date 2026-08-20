@@ -5,6 +5,8 @@ const { generateOTPHash } = require('../services/generateOTPHash');
 const { generateOTP } = require('../utils/generateOTP.util');
 const sendOTPMail = require('../services/mail.service');
 
+const accessTokenSecret = process.env.JWT_SECRET;
+
 
 //register feature 
 const registerUser = async (req, res, next) => {
@@ -46,11 +48,17 @@ const registerUser = async (req, res, next) => {
 
 
 
+
         const user = await User.create({
             name,
             email,
             password: hashedPassword
         });
+
+
+
+
+
 
         res.status(201).json({
             message: 'User registered successfully',
@@ -98,36 +106,21 @@ const loginUser = async (req, res, next) => {
             })
         }
 
-        const accessToken = jwt.sign(
+        const token = jwt.sign(
             {
                 id: user._id,
                 role: user.role
             },
-            process.env.ACCESS_TOKEN_SECRET,
-            { expiresIn: '15m' }
+            accessTokenSecret,
+            { expiresIn: '7d' }
         );
 
-        const refreshToken = jwt.sign(
-            { id: user._id },
-            process.env.REFRESH_TOKEN_SECRET,
-            {
-                expiresIn: '7d'
-            }
-        );
-
-        user.refreshToken = refreshToken;
+        user.token = token;
         await user.save();
-
-        res.cookie('refreshToken', refreshToken, {
-            sameSite: 'strict',
-            secure: false,
-            httpOnly: true,
-            maxAge: 7 * 24 * 60 * 60 * 1000
-        })
 
         res.status(200).json({
             message: 'User logged in successfully',
-            accessToken,
+            token,
 
             user: {
                 id: user._id,
@@ -141,85 +134,12 @@ const loginUser = async (req, res, next) => {
     }
 }
 
-const refreshToken = async (req, res, next) => {
-    try {
-        const oldRefreshToken = req.cookies.refreshToken;
 
-        if (!oldRefreshToken) {
-            return res.status(400).json({
-                message: 'Refresh Token required'
-            })
-        }
-
-        const user = await User.findOne({ refreshToken: oldRefreshToken });
-
-        if (!user) {
-            return res.status(403).json({
-                message: 'Invalid refresh token'
-            })
-        }
-
-        if (user.userBlock) {
-            return res.status(403).json({
-                message: 'User is blocked'
-            })
-        }
-
-        const decoded = jwt.verify(oldRefreshToken, process.env.REFRESH_TOKEN_SECRET);
-
-        const accessToken = jwt.sign(
-            {
-                id: decoded.id,
-                role: user.role
-            },
-            process.env.ACCESS_TOKEN_SECRET,
-            {
-                expiresIn: '15m'
-            }
-        )
-
-        const newRefreshToken = jwt.sign(
-            {
-                id: user._id
-            },
-            process.env.REFRESH_TOKEN_SECRET,
-            {
-                expiresIn: '7d'
-            }
-        );
-
-        user.refreshToken = newRefreshToken;
-        await user.save();
-
-        res.cookie('refreshToken', newRefreshToken, {
-            httpOnly: true,
-            sameSite: 'strict',
-            secure: false,
-            maxAge: 7 * 24 * 60 * 60 * 1000
-        })
-
-        res.status(200).json({
-            accessToken
-        })
-    } catch (error) {
-        next(error)
-    }
-}
 
 const logoutUser = async (req, res, next) => {
     try {
-        const refreshToken = req.cookies.refreshToken;
-
-        if (refreshToken) {
-            const user = await User.findOne({ refreshToken });
-
-            if (user) {
-                user.refreshToken = null;
-                await user.save()
-            }
-        }
-
-        res.clearCookie('refreshToken');
+        user.token = null;
+        await user.save();
 
         res.status(200).json({
             message: 'Logged out successfully'
@@ -228,6 +148,7 @@ const logoutUser = async (req, res, next) => {
         next(error)
     }
 }
+
 
 //send otp email 
 const forgetPassword = async (req, res, next) => {
@@ -264,9 +185,6 @@ const forgetPassword = async (req, res, next) => {
             message: 'OTP send successfully'
         });
 
-
-
-
     } catch (error) {
         next(error)
     }
@@ -286,6 +204,7 @@ const changePassword = async (req, res, next) => {
         }
 
         const user = await User.findOne({ email });
+
         if (!user) {
             return res.status(400).json({
                 message: 'OTP will be send if the email is registered'
@@ -298,6 +217,8 @@ const changePassword = async (req, res, next) => {
                 message: 'Please request new otp'
             })
         }
+
+        
 
         //check expiry of otp 
         if (user.passwordResetOTPExpiry < Date.now()) {
@@ -312,6 +233,8 @@ const changePassword = async (req, res, next) => {
 
         const hashedOTP = generateOTPHash(otp);
 
+        
+
         //check if otp is correct
         if (hashedOTP !== user.passwordResetOTP) {
             return res.status(400).json({
@@ -325,10 +248,10 @@ const changePassword = async (req, res, next) => {
 
         user.passwordResetOTP = null;
         user.passwordResetOTPExpiry = null;
-        user.refreshToken = null;
+        user.token = null;
 
         await user.save();
-        res.clearCookie('refreshToken');
+
 
         res.status(200).json({
             message: 'Password updated successfully'
@@ -342,7 +265,6 @@ const changePassword = async (req, res, next) => {
 module.exports = {
     registerUser,
     loginUser,
-    refreshToken,
     logoutUser,
     forgetPassword,
     changePassword

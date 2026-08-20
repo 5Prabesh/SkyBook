@@ -34,10 +34,6 @@ const BookingSchema = new mongoose.Schema({
         type: String
     },
 
-    totalPrice: {
-        type: Number
-    },
-
     bookingReference: {
         type: String,
         unique: true

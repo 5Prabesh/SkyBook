@@ -92,31 +92,88 @@ const viewListedFlightById = async (req, res, next) => {
 const searchFlight = async(req,res,next) => {
     try {
         const {
-            departure, 
-            arrival, 
-            date,
+            from,
+            to,
+            departureDate,
+            returnDate,
+            tripType,
+            flightType,
             airline
         } = req.query;
 
-        const filter = {};
+        const outboundFilter = {};
 
-        if(departure){
-            filter.departureAirport = departure;
+        if(from){
+            outboundFilter.departureAirport = from;
         }
 
-        if(arrival){
-            filter.arrivalAirport = arrival;
+        if(to){
+            outboundFilter.arrivalAirport = to;
         }
 
-        if(date){
-            filter.departure = new Date(date);
+        if(airline){
+            outboundFilter.airlineName = airline;
         }
 
-        const flights = await Flight.find(filter);
+        if (flightType) {
+            outboundFilter.flightType = flightType;
+        }
+
+        if (departureDate) {
+            const startOfDeparture = new Date(departureDate);
+            startOfDeparture.setHours(0, 0, 0, 0);
+
+            const endOfDeparture = new Date(startOfDeparture);
+            endOfDeparture.setHours(23, 59, 59, 999);
+
+            outboundFilter.departureDate = {
+                $gte: startOfDeparture,
+                $lte: endOfDeparture
+            };
+        }
+
+        const outboundFlights = await Flight.find(outboundFilter);
+
+        if (tripType !== 'roundTrip') {
+            return res.status(200).json({
+                count: outboundFlights.length,
+                flights: outboundFlights
+            });
+        }
+
+        const returnFilter = {
+            departureAirport: to,
+            arrivalAirport: from
+        };
+
+        if (airline) {
+            returnFilter.airlineName = airline;
+        }
+
+        if (flightType) {
+            returnFilter.flightType = flightType;
+        }
+
+        if (returnDate) {
+            const startOfReturn = new Date(returnDate);
+            startOfReturn.setHours(0, 0, 0, 0);
+
+            const endOfReturn = new Date(startOfReturn);
+            endOfReturn.setHours(23, 59, 59, 999);
+
+            returnFilter.departureDate = {
+                $gte: startOfReturn,
+                $lte: endOfReturn
+            };
+        }
+
+        const returnFlights = await Flight.find(returnFilter);
 
         res.status(200).json({
-            count: flights.length, 
-            flights
+            outboundCount: outboundFlights.length,
+            returnCount: returnFlights.length,
+            outboundFlights,
+            returnFlights
         })
 
     } catch (error) {
@@ -168,4 +225,4 @@ const cancelBooking = async (req, res, next) => {
     }
 }
 
-module.exports = { bookFlight, viewListedFlights, viewListedFlightById, cancelBooking };
+module.exports = { bookFlight, viewListedFlights, viewListedFlightById, searchFlight, cancelBooking };

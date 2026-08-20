@@ -18,7 +18,15 @@ const FlightSchema = new mongoose.Schema({
         type: String,
         required: true
     },
-    departure: {
+    flightType: {
+        type: String,
+        enum: ['1 way', '2 way'],
+        default: '1 way'
+    },
+    departureDate: {
+        type: Date
+    },
+    arrivalDate: {
         type: Date
     },
     departureTime: {
@@ -43,7 +51,7 @@ const FlightSchema = new mongoose.Schema({
     status: {
     type: String,
     enum: ['Scheduled By Airlines', 'Cancelled by airlines', 'Completed'],
-    default: 'Scheduled'
+    default: 'Scheduled By Airlines'
 }
 
 }, { timestamps: true });

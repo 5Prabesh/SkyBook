@@ -32,6 +32,25 @@ const editUser = async (req, res, next) => {
             passportNumber
         } = req.body;
 
+        if (dateofbirth) {
+            const selectedDate = new Date(dateofbirth);
+
+            if (Number.isNaN(selectedDate.getTime())) {
+                return res.status(400).json({
+                    message: 'Invalid date of birth'
+                });
+            }
+
+            const today = new Date();
+            today.setHours(23, 59, 59, 999);
+
+            if (selectedDate > today) {
+                return res.status(400).json({
+                    message: 'Date of birth cannot be in the future'
+                });
+            }
+        }
+
         const updatedUser = await User.findByIdAndUpdate(
             req.user.id,
             {
